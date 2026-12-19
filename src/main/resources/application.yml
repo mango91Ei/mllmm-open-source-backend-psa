@@ -1,0 +1,69 @@
+server:
+  port: 19001
+  servlet:
+    context-path: /
+  tomcat:
+    # tomcat的URI编码
+    uri-encoding: UTF-8
+    # 连接数满后的排队数。队列过长会让请求在内存里堆积，改为快速失败（超出直接拒绝连接）
+    accept-count: 100
+    # 空闲连接最长等待时间（毫秒），默认 20 秒，缩短以尽快释放攻击性空闲连接
+    connection-timeout: 5000
+    # 最大连接数，默认 8192
+    max-connections: 2000
+    threads:
+      # tomcat最大线程数
+      max: 100
+      # Tomcat启动初始化的线程数，默认值10
+      min-spare: 10
+    # 表单报文大小上限（JSON body 由限流拦截器按 ratelimit.max-body-bytes 拦截）
+    max-http-form-post-size: 2MB
+
+spring:
+  application:
+    name: mllmm-open-source-psa
+
+# 接口限流（纯内存实现，单机部署直接生效）
+ratelimit:
+  # 总开关（压测/排障可临时置 false）
+  enabled: true
+  # 每 IP 每秒放行请求数（超出立即拒绝，不排队）
+  per-ip-qps: 50
+  # 每 IP 同时在途请求数上限
+  per-ip-max-in-flight: 8
+  # 请求体大小上限（字节）
+  max-body-bytes: 524288
+  # 分组全局并发上限
+  ai-parse-permits: 8
+  free-parse-permits: 128
+  plate-permits: 48
+  psa-permits: 32
+  callback-permits: 32
+  default-permits: 64
+  # IP 令牌桶缓存上限（防伪造海量 IP 撑爆限流器自身）
+  ip-cache-max-size: 50000
+
+# 外部 HTTP 客户端超时（秒）
+http:
+  timeout: 300
+
+logging:
+  level:
+    com.mllmm.opensource.api: debug
+  pattern:
+    dateformat: HH:mm:ss
+
+# 数据加密
+crypto:
+  aes:
+    key: "F#5kL$91Q@2QR&3a"   # 16字节，与客户端一致
+
+# 解盘模型（Ollama，参数与训练推理口径一致）
+ollama:
+  url: http://127.0.0.1:11434/api/chat
+  model: wh-ai-psa:latest
+  num-predict: 4096
+  temperature: 0
+  top-p: 1
+  repeat-penalty: 1.1
+  read-timeout-seconds: 600
